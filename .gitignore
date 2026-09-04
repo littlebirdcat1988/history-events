@@ -35,3 +35,7 @@ Thumbs.db
 # Flask
 instance/
 .webassets-cache
+
+# Data files
+events.xlsx
+result.xlsx
