@@ -1,0 +1,104 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}内容管理 · 知史{% endblock %}
+
+{% block content %}
+  <div class="container" style="padding-top: 30px; padding-bottom: 60px;">
+    <div class="admin-header">
+      <h1>信息图管理</h1>
+      <div class="admin-actions">
+        <a href="{{ url_for('admin.upload') }}" class="btn btn-primary">+ 新建信息图</a>
+      </div>
+    </div>
+
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th style="width: 80px;">缩略图</th>
+          <th>标题</th>
+          <th style="width: 100px;">浏览量</th>
+          <th style="width: 100px;">状态</th>
+          <th style="width: 160px;">创建时间</th>
+          <th style="width: 200px;">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td>
+              {% if item.thumbnail %}
+                <img src="{{ url_for('static', filename=item.thumbnail) }}"
+                     alt="{{ item.title }}" class="admin-thumb">
+              {% else %}
+                <span style="color: var(--color-text-light);">无</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="font-weight: 500; margin-bottom: 4px;">{{ item.title }}</div>
+              {% if item.summary %}
+                <div style="font-size: 12px; color: var(--color-text-secondary);
+                            display: -webkit-box; -webkit-line-clamp: 1;
+                            -webkit-box-orient: vertical; overflow: hidden;">
+                  {{ item.summary }}
+                </div>
+              {% endif %}
+            </td>
+            <td>{{ item.view_count or 0 }}</td>
+            <td>
+              <span class="status-badge {{ 'status-published' if item.is_published else 'status-draft' }}">
+                {{ '已发布' if item.is_published else '草稿' }}
+              </span>
+            </td>
+            <td style="font-size: 13px; color: var(--color-text-secondary);">
+              {{ item.created_at.strftime('%Y-%m-%d') if item.created_at else '' }}
+            </td>
+            <td>
+              <div class="row-actions">
+                <a href="{{ url_for('main.detail', item_id=item.id) }}" target="_blank">查看</a>
+                <a href="{{ url_for('admin.edit', item_id=item.id) }}">编辑</a>
+                <form method="POST" action="{{ url_for('admin.delete', item_id=item.id) }}"
+                      onsubmit="return confirm('确定删除这张信息图吗？此操作不可撤销。');">
+                  <button type="submit" style="color: #C62828;">删除</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 40px; color: var(--color-text-secondary);">
+              暂无内容，点击右上角「新建信息图」开始上传
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if pagination.pages > 1 %}
+      <div class="pagination" style="margin-top: 30px;">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('admin.dashboard', page=pagination.prev_num) }}">上一页</a>
+        {% else %}
+          <span class="disabled">上一页</span>
+        {% endif %}
+
+        {% for page_num in pagination.iter_pages() %}
+          {% if page_num %}
+            {% if page_num == pagination.page %}
+              <span class="current">{{ page_num }}</span>
+            {% else %}
+              <a href="{{ url_for('admin.dashboard', page=page_num) }}">{{ page_num }}</a>
+            {% endif %}
+          {% else %}
+            <span>…</span>
+          {% endif %}
+        {% endfor %}
+
+        {% if pagination.has_next %}
+          <a href="{{ url_for('admin.dashboard', page=pagination.next_num) }}">下一页</a>
+        {% else %}
+          <span class="disabled">下一页</span>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

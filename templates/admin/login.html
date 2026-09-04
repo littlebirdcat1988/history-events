@@ -1,0 +1,24 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}登录 · 管理后台{% endblock %}
+
+{% block content %}
+  <div class="admin-login">
+    <div class="admin-login-box">
+      <h1>管理后台</h1>
+      <p class="admin-login-subtitle">知史 · Know History</p>
+
+      <form method="POST">
+        <div class="form-group">
+          <label class="form-label" for="username">用户名</label>
+          <input type="text" id="username" name="username" class="form-input" required autofocus>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">密码</label>
+          <input type="password" id="password" name="password" class="form-input" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">登 录</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

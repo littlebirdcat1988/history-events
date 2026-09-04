@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }} · 知史{% endblock %}
+
+{% block content %}
+  <div class="detail-container">
+    <div class="container">
+      <a href="{{ url_for('main.index') }}" class="detail-back-link">
+        ← 返回信息图列表
+      </a>
+
+      <header class="detail-header">
+        <h1 class="detail-title">{{ item.title }}</h1>
+        <div class="detail-meta">
+          <span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            {{ item.created_at.strftime('%Y年%m月%d日') if item.created_at else '' }}
+          </span>
+          <span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            {{ item.view_count or 0 }} 次浏览
+          </span>
+        </div>
+      </header>
+
+      <div class="detail-main">
+        <!-- 图片轮播 -->
+        {% set all_images = item.get_all_images() %}
+        {% if all_images %}
+          <div class="detail-image-wrapper">
+            <div class="image-carousel" id="imageCarousel">
+              <!-- 主图展示区 -->
+              <div class="carousel-main">
+                {% for img in all_images %}
+                  <div class="carousel-slide {% if loop.first %}active{% endif %}"
+                       data-index="{{ loop.index0 }}">
+                    <img src="{{ url_for('static', filename=img.watermarked_image) }}"
+                         alt="{{ item.title }} - 第{{ loop.index }}张"
+                         class="detail-image carousel-image"
+                         data-full="{{ url_for('static', filename=img.watermarked_image) }}">
+                  </div>
+                {% endfor %}
+
+                {% if all_images|length > 1 %}
+                  <button class="carousel-btn carousel-prev" onclick="prevSlide()" aria-label="上一张">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                  </button>
+                  <button class="carousel-btn carousel-next" onclick="nextSlide()" aria-label="下一张">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                  </button>
+
+                  <!-- 图片计数 -->
+                  <div class="carousel-counter">
+                    <span id="currentSlide">1</span> / {{ all_images|length }}
+                  </div>
+                {% endif %}
+              </div>
+
+              <!-- 缩略图导航 -->
+              {% if all_images|length > 1 %}
+                <div class="carousel-thumbs">
+                  {% for img in all_images %}
+                    <div class="thumb-item {% if loop.first %}active{% endif %}"
+                         onclick="goToSlide({{ loop.index0 }})"
+                         data-index="{{ loop.index0 }}">
+                      <img src="{{ url_for('static', filename=img.thumbnail) }}"
+                           alt="缩略图 {{ loop.index }}">
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+
+            <p class="detail-image-hint">
+              点击图片查看大图
+              {% if all_images|length > 1 %}
+                 · 左右切换浏览 {{ all_images|length }} 张图片
+              {% endif %}
+            </p>
+          </div>
+        {% endif %}
+
+        <!-- 正文内容 -->
+        <div class="detail-content">
+          {% if item.content %}
+            {{ item.content|safe }}
+          {% elif item.summary %}
+            <p>{{ item.summary }}</p>
+          {% else %}
+            <p style="color: var(--color-text-light); font-style: italic;">暂无详细内容</p>
+          {% endif %}
+
+          <!-- 备注 -->
+          <div class="detail-note">
+            <strong>您可以分享，但请标注来源</strong>
+            You may share, but please credit the source.
+            <br>
+            <span style="font-size: 13px;">来源：index.know-history.art by @littlebirdcat</span>
+          </div>
+
+          <!-- 分享按钮 -->
+          <div class="detail-share">
+            <div class="share-label">分享到</div>
+            <div class="share-buttons">
+              <button class="share-btn share-btn-wechat" onclick="shareToWeChat()">
+                <span class="share-btn-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-7.062-6.122zm-2.036 2.533c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982z"/>
+                  </svg>
+                </span>
+                微信好友
+              </button>
+              <button class="share-btn share-btn-wechat-moments" onclick="shareToWeChatMoments()">
+                <span class="share-btn-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                  </svg>
+                </span>
+                朋友圈
+              </button>
+              <button class="share-btn share-btn-weibo" onclick="shareToWeibo()">
+                <span class="share-btn-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M10.098 20.323c-3.977.391-7.414-1.406-7.672-4.02-.259-2.609 2.759-5.047 6.74-5.441 3.979-.394 7.413 1.404 7.671 4.018.259 2.6-2.759 5.049-6.739 5.443zM9.05 17.219c-.384.616-1.208.884-1.829.602-.612-.279-.793-.991-.406-1.593.379-.595 1.176-.861 1.793-.601.622.263.82.972.442 1.592zm1.27-1.627c-.141.237-.449.353-.689.253-.236-.09-.313-.361-.177-.586.138-.227.436-.346.672-.24.239.09.315.36.194.573zm.176-2.719c-1.893-.493-4.033.45-4.857 2.118-.836 1.704-.026 3.591 1.886 4.21 1.983.64 4.318-.341 5.132-2.179.8-1.793-.201-3.642-2.161-4.149zm7.563-1.224c-.346-.105-.57-.18-.405-.649.375-1.061.415-1.978.003-2.633-.783-1.242-2.924-1.188-5.388-.032 0 0-.768.334-.572-.271.378-1.204.324-2.222-.27-2.822-1.35-1.36-4.942.048-8.027 3.143C1.058 10.796 0 13.036 0 14.972c0 3.793 4.817 6.1 9.547 6.1 6.183 0 10.48-3.618 10.48-6.452 0-1.718-1.455-2.687-1.968-2.971zm1.798-5.782c-.879-1.028-2.182-1.601-3.536-1.601l.011.186c0 .708.183 1.394.526 1.986l-.015.016c.28.28.482.604.594.947h.128c.747 0 1.486.208 2.115.602.054-.37.082-.746.082-1.128 0-.365-.034-.724-.1-1.076l.195.068zm-2.447-3.721c-1.278-.798-2.835-1.142-4.405-.968l.017.228c0 1.07.395 2.054 1.053 2.844l-.022.022c.56.56 1.255.942 2.033 1.092h.136c1.412 0 2.782-.577 3.771-1.566.083-.083.163-.17.24-.26-.023-.604-.141-1.196-.352-1.754l-2.471.364z"/>
+                  </svg>
+                </span>
+                微博
+              </button>
+              <button class="share-btn share-btn-link" onclick="copyLink()">
+                <span class="share-btn-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                  </svg>
+                </span>
+                复制链接
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 上下篇导航 -->
+      <div class="detail-nav">
+        {% if prev_item %}
+          <a href="{{ url_for('main.detail', item_id=prev_item.id) }}" class="detail-nav-item prev">
+            <div class="detail-nav-label">← 上一篇</div>
+            <div class="detail-nav-title">{{ prev_item.title }}</div>
+          </a>
+        {% else %}
+          <div></div>
+        {% endif %}
+        {% if next_item %}
+          <a href="{{ url_for('main.detail', item_id=next_item.id) }}" class="detail-nav-item next">
+            <div class="detail-nav-label">下一篇 →</div>
+            <div class="detail-nav-title">{{ next_item.title }}</div>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+    <img src="" alt="" class="lightbox-image" id="lightboxImage">
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    // ========== 轮播 ==========
+    const slides = document.querySelectorAll('.carousel-slide');
+    const thumbItems = document.querySelectorAll('.thumb-item');
+    const currentSlideEl = document.getElementById('currentSlide');
+    const totalSlides = slides.length;
+    let currentIndex = 0;
+
+    function showSlide(index) {
+      if (index < 0) index = totalSlides - 1;
+      if (index >= totalSlides) index = 0;
+
+      slides.forEach((slide, i) => {
+        slide.classList.toggle('active', i === index);
+      });
+
+      thumbItems.forEach((thumb, i) => {
+        thumb.classList.toggle('active', i === index);
+      });
+
+      if (currentSlideEl) {
+        currentSlideEl.textContent = index + 1;
+      }
+
+      currentIndex = index;
+    }
+
+    function prevSlide() {
+      showSlide(currentIndex - 1);
+    }
+
+    function nextSlide() {
+      showSlide(currentIndex + 1);
+    }
+
+    function goToSlide(index) {
+      showSlide(index);
+    }
+
+    // 键盘左右切换
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowLeft') prevSlide();
+      if (e.key === 'ArrowRight') nextSlide();
+    });
+
+    // 触摸滑动支持
+    let touchStartX = 0;
+    let touchEndX = 0;
+    const carouselMain = document.querySelector('.carousel-main');
+    if (carouselMain) {
+      carouselMain.addEventListener('touchstart', function(e) {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      carouselMain.addEventListener('touchend', function(e) {
+        touchEndX = e.changedTouches[0].screenX;
+        const diff = touchStartX - touchEndX;
+        if (Math.abs(diff) > 50) {
+          if (diff > 0) nextSlide();
+          else prevSlide();
+        }
+      }, { passive: true });
+    }
+
+    // ========== Lightbox ==========
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImage = document.getElementById('lightboxImage');
+
+    // 所有轮播图片点击打开 Lightbox
+    document.querySelectorAll('.carousel-image').forEach(img => {
+      img.addEventListener('click', function() {
+        lightboxImage.src = this.dataset.full || this.src;
+        lightboxImage.alt = this.alt;
+        lightbox.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      });
+    });
+
+    function closeLightbox() {
+      lightbox.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    lightbox.addEventListener('click', function(e) {
+      if (e.target === lightbox) {
+        closeLightbox();
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && lightbox.classList.contains('active')) {
+        closeLightbox();
+      }
+    });
+
+    // 分享功能
+    function getShareUrl() {
+      return window.location.href;
+    }
+
+    function getShareTitle() {
+      return document.title;
+    }
+
+    function shareToWeChat() {
+      // 微信分享通常需要生成二维码或提示
+      alert('请点击右上角「...」选择「发送给朋友」\n或使用微信扫一扫分享');
+    }
+
+    function shareToWeChatMoments() {
+      alert('请点击右上角「...」选择「分享到朋友圈」\n或使用微信扫一扫分享');
+    }
+
+    function shareToWeibo() {
+      const url = encodeURIComponent(getShareUrl());
+      const title = encodeURIComponent(getShareTitle());
+      const pic = encodeURIComponent(
+        document.querySelector('.detail-image')?.src || ''
+      );
+      window.open(
+        `https://service.weibo.com/share/share.php?url=${url}&title=${title}&pic=${pic}`,
+        '_blank',
+        'width=600,height=500'
+      );
+    }
+
+    function copyLink() {
+      const url = getShareUrl();
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('链接已复制到剪贴板');
+      }).catch(() => {
+        // Fallback
+        const textarea = document.createElement('textarea');
+        textarea.value = url;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('链接已复制到剪贴板');
+      });
+    }
+
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.style.cssText = `
+        position: fixed;
+        top: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(26, 26, 26, 0.9);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 6px;
+        font-size: 14px;
+        z-index: 2000;
+        animation: fadeInDown 0.3s ease;
+      `;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.animation = 'fadeOutUp 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 2000);
+    }
+
+    // 添加动画样式
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes fadeInDown {
+        from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+        to { opacity: 1; transform: translateX(-50%) translateY(0); }
+      }
+      @keyframes fadeOutUp {
+        from { opacity: 1; transform: translateX(-50%) translateY(0); }
+        to { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+{% endblock %}

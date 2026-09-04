@@ -1,0 +1,608 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}{{ '编辑信息图' if item else '上传信息图' }} · 知史{% endblock %}
+
+{% block content %}
+  <div class="upload-form-container">
+    <div class="container">
+      <a href="{{ url_for('admin.dashboard') }}" class="detail-back-link">← 返回列表</a>
+      <h1 style="margin-top: 20px;">{{ '编辑信息图' if item else '上传新信息图' }}</h1>
+
+      <form method="POST" enctype="multipart/form-data" id="uploadForm">
+        <!-- 图片上传区 -->
+        <div class="upload-section">
+          <h3 class="upload-section-title">
+            信息图图片
+            <span style="font-size: 13px; font-weight: normal; color: var(--color-text-secondary);">
+              （最多 {{ max_images }} 张，支持多选、拖拽上传）
+            </span>
+          </h3>
+
+          <!-- 选择成功提示条 -->
+          <div class="upload-success-bar" id="uploadSuccessBar" style="display: none;">
+            <span class="success-icon">✓</span>
+            <span>已选择 <strong id="selectedCount">0</strong> 张图片</span>
+            <span class="success-hint">（填写下方信息后，点击页面底部「发布」按钮完成上传）</span>
+          </div>
+
+          <div class="image-upload-area" id="uploadArea">
+            <label for="imageInput" class="upload-area-label">
+              <div class="image-upload-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+              </div>
+              <p class="image-upload-text">
+                点击或拖拽图片到此处选择<br>
+                <strong>支持 JPG、PNG、GIF、WebP，最多 {{ max_images }} 张</strong>
+              </p>
+            </label>
+            <input type="file" id="imageInput" name="images" accept="image/*"
+                   multiple style="position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden;">
+          </div>
+
+          <!-- 已有图片（编辑时显示） -->
+          {% if images and images|length > 0 %}
+            <div class="image-gallery" id="existingGallery">
+              <p class="gallery-title">已上传 {{ images|length }} 张图片：</p>
+              <div class="image-gallery-grid" id="existingGrid">
+                {% for img in images %}
+                  <div class="gallery-item" data-image-id="{{ img.id }}">
+                    <img src="{{ url_for('static', filename=img.thumbnail) }}" alt="图片">
+                    <div class="gallery-actions">
+                      <button type="button" class="gallery-btn" onclick="moveImage({{ img.id }}, 'up')" title="上移">↑</button>
+                      <button type="button" class="gallery-btn" onclick="moveImage({{ img.id }}, 'down')" title="下移">↓</button>
+                      <button type="button" class="gallery-btn gallery-btn-delete"
+                              onclick="deleteImage({{ img.id }}, this)" title="删除">✕</button>
+                    </div>
+                    {% if loop.first %}
+                      <div class="gallery-cover-badge">封面</div>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+
+          <!-- 新选图片预览 -->
+          <div class="image-gallery" id="newPreviewContainer" style="display: none;">
+            <p class="gallery-title">
+              <span class="gallery-title-tag">新选择</span>
+              <span id="newCount">0</span> 张待上传（可继续添加，最多 {{ max_images }} 张）
+            </p>
+            <div class="image-gallery-grid" id="newPreviewGrid"></div>
+            <p class="gallery-hint">
+              💡 可继续点击上方区域添加更多图片，或点击图片右上角 ✕ 移除
+            </p>
+          </div>
+
+          <p class="upload-footer-note">
+            上传后所有图片将自动添加水印「index.know-history.art by @littlebirdcat」
+          </p>
+        </div>
+
+        <!-- 基本信息 -->
+        <div class="upload-section">
+          <h3 class="upload-section-title">基本信息</h3>
+
+          <div class="form-group">
+            <label class="form-label" for="title">标题 *</label>
+            <input type="text" id="title" name="title" class="form-input"
+                   value="{{ item.title if item else '' }}" required
+                   placeholder="输入信息图标题">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="summary">摘要（概览页展示）</label>
+            <textarea id="summary" name="summary" class="form-textarea" rows="3"
+                      placeholder="简短描述，将显示在概览页卡片上">{{ item.summary if item else '' }}</textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="sort_order">排序权重</label>
+              <input type="number" id="sort_order" name="sort_order" class="form-input"
+                     value="{{ item.sort_order if item else 0 }}" min="0"
+                     placeholder="数字越小越靠前">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="visibility: hidden;">状态</label>
+              <label class="form-checkbox">
+                <input type="checkbox" name="is_published"
+                       {{ 'checked' if (not item) or item.is_published else '' }}>
+                立即发布
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 正文内容（富文本） -->
+        <div class="upload-section">
+          <h3 class="upload-section-title">正文内容</h3>
+
+          <div class="editor-toolbar" id="editorToolbar">
+            <button type="button" data-cmd="bold" title="加粗"><strong>B</strong></button>
+            <button type="button" data-cmd="italic" title="斜体"><em>I</em></button>
+            <button type="button" data-cmd="underline" title="下划线"><u>U</u></button>
+            <button type="button" data-cmd="strikeThrough" title="删除线"><s>S</s></button>
+            <span style="width: 1px; background: var(--color-border); margin: 4px 2px;"></span>
+            <button type="button" data-cmd="formatBlock" data-value="h2" title="标题2">H2</button>
+            <button type="button" data-cmd="formatBlock" data-value="h3" title="标题3">H3</button>
+            <button type="button" data-cmd="formatBlock" data-value="p" title="正文">P</button>
+            <span style="width: 1px; background: var(--color-border); margin: 4px 2px;"></span>
+            <button type="button" data-cmd="insertUnorderedList" title="无序列表">• 列表</button>
+            <button type="button" data-cmd="insertOrderedList" title="有序列表">1. 列表</button>
+            <button type="button" data-cmd="formatBlock" data-value="blockquote" title="引用">引用</button>
+            <span style="width: 1px; background: var(--color-border); margin: 4px 2px;"></span>
+            <button type="button" data-cmd="justifyLeft" title="左对齐">左</button>
+            <button type="button" data-cmd="justifyCenter" title="居中">中</button>
+            <button type="button" data-cmd="justifyRight" title="右对齐">右</button>
+            <span style="width: 1px; background: var(--color-border); margin: 4px 2px;"></span>
+            <button type="button" data-cmd="createLink" title="插入链接">链接</button>
+            <button type="button" data-cmd="removeFormat" title="清除格式">清除</button>
+          </div>
+
+          <div class="editor-content" id="editorContent"
+               contenteditable="true"
+               data-placeholder="在这里输入正文内容..."></div>
+
+          <input type="hidden" name="content" id="contentInput"
+                 value="{{ item.content if item else '' }}">
+        </div>
+
+        <!-- 提交按钮 -->
+        <div style="display: flex; gap: 12px; justify-content: flex-end;">
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">取消</a>
+          <button type="submit" class="btn btn-primary" id="submitBtn">
+            {{ '保存修改' if item else '发布信息图' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 上传进度弹框 -->
+  <div class="upload-progress-modal" id="uploadProgressModal" style="display: none;">
+    <div class="upload-progress-box">
+      <div class="upload-progress-icon">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+      </div>
+      <h3 class="upload-progress-title" id="progressTitle">正在上传...</h3>
+      <p class="upload-progress-subtitle" id="progressSubtitle">请稍候，图片处理中</p>
+
+      <div class="progress-bar-container">
+        <div class="progress-bar" id="progressBar">
+          <div class="progress-bar-fill" id="progressBarFill" style="width: 0%"></div>
+        </div>
+        <div class="progress-percent" id="progressPercent">0%</div>
+      </div>
+
+      <p class="upload-progress-hint" id="progressHint">
+        图片越大上传时间越长，请耐心等待
+      </p>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const MAX_IMAGES = {{ max_images }};
+    const EXISTING_COUNT = {{ images|length if images else 0 }};
+    let newFiles = []; // 新选的待上传文件
+
+    // ========== 富文本编辑器 ==========
+    const editor = document.getElementById('editorContent');
+    const contentInput = document.getElementById('contentInput');
+    const toolbar = document.getElementById('editorToolbar');
+
+    editor.innerHTML = contentInput.value || '';
+
+    function syncContent() {
+      contentInput.value = editor.innerHTML;
+    }
+
+    editor.addEventListener('input', syncContent);
+    editor.addEventListener('blur', syncContent);
+    editor.addEventListener('keyup', syncContent);
+
+    toolbar.querySelectorAll('button[data-cmd]').forEach(btn => {
+      btn.addEventListener('mousedown', function(e) { e.preventDefault(); });
+      btn.addEventListener('click', function() {
+        const cmd = this.dataset.cmd;
+        let value = this.dataset.value || null;
+        if (cmd === 'createLink') {
+          const url = prompt('请输入链接地址：', 'https://');
+          if (url) value = url; else return;
+        }
+        document.execCommand(cmd, false, value);
+        editor.focus();
+        syncContent();
+      });
+    });
+
+    // ========== 多图上传预览 ==========
+    const imageInput = document.getElementById('imageInput');
+    const uploadArea = document.getElementById('uploadArea');
+    const newPreviewContainer = document.getElementById('newPreviewContainer');
+    const newPreviewGrid = document.getElementById('newPreviewGrid');
+    const newCountEl = document.getElementById('newCount');
+    const successBar = document.getElementById('uploadSuccessBar');
+    const selectedCountEl = document.getElementById('selectedCount');
+
+    imageInput.addEventListener('change', handleFileSelect);
+
+    function updateSuccessBar() {
+      const total = EXISTING_COUNT + newFiles.length;
+      if (total > 0) {
+        successBar.style.display = 'flex';
+        selectedCountEl.textContent = total;
+      } else {
+        successBar.style.display = 'none';
+      }
+    }
+
+    function handleFileSelect(e) {
+      const files = Array.from(e.target.files || []);
+      const remaining = MAX_IMAGES - EXISTING_COUNT - newFiles.length;
+
+      if (remaining <= 0) {
+        alert(`最多只能上传 ${MAX_IMAGES} 张图片`);
+        imageInput.value = '';
+        return;
+      }
+
+      const filesToAdd = files.slice(0, remaining);
+      if (files.length > remaining) {
+        alert(`最多还能添加 ${remaining} 张，已自动截取`);
+      }
+
+      let loadedCount = 0;
+      filesToAdd.forEach((file, idx) => {
+        if (!file.type.startsWith('image/')) return;
+
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          newFiles.push({
+            file: file,
+            preview: ev.target.result,
+            index: newFiles.length
+          });
+          loadedCount++;
+          if (loadedCount === filesToAdd.filter(f => f.type.startsWith('image/')).length) {
+            renderNewPreviews();
+            updateSuccessBar();
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // 清空 input，允许重复选择同一文件
+      imageInput.value = '';
+    }
+
+    function renderNewPreviews() {
+      newPreviewGrid.innerHTML = '';
+      newCountEl.textContent = newFiles.length;
+
+      if (newFiles.length === 0) {
+        newPreviewContainer.style.display = 'none';
+        return;
+      }
+
+      newPreviewContainer.style.display = 'block';
+
+      newFiles.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'gallery-item';
+        div.innerHTML = `
+          <img src="${item.preview}" alt="预览">
+          <div class="gallery-actions">
+            <button type="button" class="gallery-btn gallery-btn-delete"
+                    onclick="window.removeNewFile(${idx})" title="移除">✕</button>
+          </div>
+        `;
+        newPreviewGrid.appendChild(div);
+      });
+    }
+
+    function removeNewFile(index) {
+      newFiles.splice(index, 1);
+      // 重新编号
+      newFiles.forEach((f, i) => { f.index = i; });
+      renderNewPreviews();
+      updateSuccessBar();
+    }
+
+    // 拖拽上传
+    uploadArea.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      this.style.borderColor = 'var(--color-accent)';
+      this.style.background = 'rgba(184, 66, 48, 0.05)';
+    });
+
+    uploadArea.addEventListener('dragleave', function(e) {
+      e.preventDefault();
+      if (e.target === uploadArea) {
+        this.style.borderColor = '';
+        this.style.background = '';
+      }
+    });
+
+    uploadArea.addEventListener('drop', function(e) {
+      e.preventDefault();
+      this.style.borderColor = '';
+      this.style.background = '';
+
+      const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+      if (files.length === 0) return;
+
+      const remaining = MAX_IMAGES - EXISTING_COUNT - newFiles.length;
+      if (remaining <= 0) {
+        alert(`最多只能上传 ${MAX_IMAGES} 张图片`);
+        return;
+      }
+
+      const filesToAdd = files.slice(0, remaining);
+      filesToAdd.forEach(file => {
+        const reader = new FileReader();
+        const fileIndex = newFiles.length;
+        reader.onload = function(ev) {
+          newFiles.push({
+            file: file,
+            preview: ev.target.result,
+            index: fileIndex
+          });
+          renderNewPreviews();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    // ========== 已有图片操作 ==========
+    function deleteImage(imageId, btnEl) {
+      if (!confirm('确定删除这张图片吗？')) return;
+
+      fetch(`/admin/image/${imageId}/delete`, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          const galleryItem = btnEl.closest('.gallery-item');
+          galleryItem.style.opacity = '0';
+          galleryItem.style.transform = 'scale(0.8)';
+          setTimeout(() => {
+            galleryItem.remove();
+            // 更新封面标记
+            updateCoverBadge();
+          }, 200);
+        }
+      });
+    }
+
+    function moveImage(imageId, direction) {
+      fetch(`/admin/image/${imageId}/move`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ direction: direction })
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          // 重新加载页面更新排序
+          location.reload();
+        }
+      });
+    }
+
+    function updateCoverBadge() {
+      const gallery = document.getElementById('existingGallery');
+      if (!gallery) return;
+      const items = gallery.querySelectorAll('.gallery-item');
+      items.forEach((item, idx) => {
+        let badge = item.querySelector('.gallery-cover-badge');
+        if (idx === 0) {
+          if (!badge) {
+            badge = document.createElement('div');
+            badge.className = 'gallery-cover-badge';
+            badge.textContent = '封面';
+            item.appendChild(badge);
+          }
+        } else if (badge) {
+          badge.remove();
+        }
+      });
+    }
+
+    // 挂载到全局，内联 onclick 可以调用
+    window.removeNewFile = removeNewFile;
+    window.moveImage = moveImage;
+    window.deleteImage = deleteImage;
+
+    // ========== 表单提交（AJAX + 进度条）==========
+    const uploadForm = document.getElementById('uploadForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const progressModal = document.getElementById('uploadProgressModal');
+    const progressBarFill = document.getElementById('progressBarFill');
+    const progressPercent = document.getElementById('progressPercent');
+    const progressTitle = document.getElementById('progressTitle');
+    const progressSubtitle = document.getElementById('progressSubtitle');
+    const progressHint = document.getElementById('progressHint');
+
+    const isEdit = {{ 'true' if item else 'false' }};
+    const formAction = uploadForm.getAttribute('action') || window.location.href;
+    let processingTimer = null; // 服务器处理阶段的进度动画定时器
+
+    uploadForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      syncContent();
+
+      // 校验
+      const title = document.getElementById('title').value.trim();
+      if (!title) {
+        alert('请填写标题');
+        return;
+      }
+
+      const totalImages = EXISTING_COUNT + newFiles.length;
+      if (totalImages === 0) {
+        if (!confirm('未上传任何图片，确定要发布吗？')) {
+          return;
+        }
+      }
+
+      // 构造 FormData
+      const formData = new FormData(uploadForm);
+
+      // 把 newFiles 中的文件加进去（替换掉空的 images）
+      if (newFiles.length > 0) {
+        formData.delete('images');
+        newFiles.forEach(item => {
+          formData.append('images', item.file, item.file.name);
+        });
+      }
+
+      // 显示进度弹框
+      showProgress();
+
+      // AJAX 提交
+      const xhr = new XMLHttpRequest();
+      let uploadCompleted = false;
+
+      // 监听上传进度
+      xhr.upload.addEventListener('progress', function(e) {
+        if (e.lengthComputable) {
+          const percent = Math.round((e.loaded / e.total) * 100);
+          // 上传阶段占 0-80%，留 20% 给服务器处理
+          const displayPercent = Math.min(80, Math.round(percent * 0.8));
+          updateProgress(displayPercent);
+
+          if (percent < 100) {
+            progressSubtitle.textContent = `上传中... ${formatSize(e.loaded)} / ${formatSize(e.total)}`;
+            progressHint.textContent = `共 ${newFiles.length} 张图片，图片越大上传时间越长`;
+          }
+        }
+      });
+
+      // 上传完成（但服务器还在处理）
+      xhr.upload.addEventListener('load', function() {
+        uploadCompleted = true;
+        progressSubtitle.textContent = '图片上传完成，正在处理中...';
+        progressHint.textContent = '正在添加水印、生成缩略图，请稍候';
+
+        // 启动服务器处理阶段的进度动画：从 80% 缓慢推进到 95%
+        startProcessingAnimation();
+      });
+
+      xhr.addEventListener('load', function() {
+        // 清除处理中动画
+        stopProcessingAnimation();
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          // 上传+处理完成
+          updateProgress(100);
+          progressTitle.textContent = '上传成功！';
+          progressSubtitle.textContent = '正在跳转到管理列表...';
+          progressHint.textContent = '';
+
+          setTimeout(function() {
+            window.location.href = '{{ url_for("admin.dashboard") }}';
+          }, 1000);
+        } else {
+          // 出错了
+          progressTitle.textContent = '上传失败';
+          progressSubtitle.textContent = '请稍后重试或联系管理员';
+          progressHint.textContent = `错误代码：${xhr.status}`;
+          progressBarFill.style.background = '#E53935';
+
+          setTimeout(function() {
+            hideProgress();
+          }, 2500);
+        }
+      });
+
+      xhr.addEventListener('error', function() {
+        stopProcessingAnimation();
+        progressTitle.textContent = '网络错误';
+        progressSubtitle.textContent = '请检查网络连接后重试';
+        progressBarFill.style.background = '#E53935';
+
+        setTimeout(function() {
+          hideProgress();
+        }, 2500);
+      });
+
+      xhr.open('POST', formAction, true);
+      xhr.send(formData);
+    });
+
+    // 服务器处理阶段的进度动画（缓慢推进，给用户感知）
+    function startProcessingAnimation() {
+      let current = 80;
+      const target = 95;
+      const duration = 30000; // 最多 30 秒推到 95%（大图处理时间长）
+      const steps = 60;
+      const increment = (target - current) / steps;
+      const interval = duration / steps;
+
+      processingTimer = setInterval(function() {
+        current += increment;
+        if (current >= target) {
+          current = target;
+          clearInterval(processingTimer);
+          processingTimer = null;
+        }
+        updateProgress(Math.round(current));
+      }, interval);
+    }
+
+    function stopProcessingAnimation() {
+      if (processingTimer) {
+        clearInterval(processingTimer);
+        processingTimer = null;
+      }
+    }
+
+    function showProgress() {
+      progressModal.style.display = 'flex';
+      progressBarFill.style.width = '0%';
+      progressBarFill.style.background = '';
+      progressPercent.textContent = '0%';
+      progressTitle.textContent = '正在上传...';
+      progressSubtitle.textContent = '准备中...';
+      progressHint.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.textContent = '提交中...';
+      document.body.style.overflow = 'hidden';
+    }
+
+    function hideProgress() {
+      stopProcessingAnimation();
+      progressModal.style.display = 'none';
+      submitBtn.disabled = false;
+      submitBtn.textContent = isEdit ? '保存修改' : '发布信息图';
+      document.body.style.overflow = '';
+    }
+
+    function updateProgress(percent) {
+      progressBarFill.style.width = percent + '%';
+      progressPercent.textContent = percent + '%';
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+  </script>
+{% endblock %}

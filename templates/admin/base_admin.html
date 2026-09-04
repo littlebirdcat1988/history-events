@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}管理后台 · 知史{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="admin-body">
+  {% if session.get('is_admin') %}
+  <header class="site-header">
+    <div class="container">
+      <nav class="nav">
+        <a href="{{ url_for('admin.dashboard') }}" class="logo">
+          <span class="logo-mark">管</span>
+          <span class="logo-text">Know History Admin</span>
+        </a>
+        <div class="nav-links">
+          <a href="{{ url_for('admin.dashboard') }}" class="nav-link">内容管理</a>
+          <a href="{{ url_for('admin.upload') }}" class="nav-link">上传新图</a>
+          <a href="{{ url_for('main.index') }}" class="nav-link">查看站点</a>
+          <a href="{{ url_for('admin.logout') }}" class="nav-link">退出</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages container">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

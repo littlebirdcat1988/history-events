@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}知史 · 历史信息图{% endblock %}
+
+{% block content %}
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <p class="hero-subtitle">Historical Infographics</p>
+      <h1 class="hero-title">
+        以图载史，<em>以史明志</em>
+      </h1>
+      <p class="hero-desc">
+        每一张信息图，都是一段被精心梳理的历史。
+        从王朝更迭到文明兴衰，用可视化的方式，重新理解过去。
+      </p>
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <div class="hero-meta-num">{{ pagination.total }}</div>
+          <div class="hero-meta-label">信息图</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="hero-meta-num">{{ total_views if total_views else 0 }}</div>
+          <div class="hero-meta-label">总浏览</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="hero-meta-num">∞</div>
+          <div class="hero-meta-label">历史维度</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery -->
+  <section class="gallery-section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">信息图作品</h2>
+        <p class="section-subtitle">精选历史主题信息图，点击查看详情</p>
+      </div>
+
+      {% if items %}
+        <div class="masonry-grid">
+          {% for item in items %}
+            <a href="{{ url_for('main.detail', item_id=item.id) }}" class="masonry-item">
+              <article class="card">
+                {% if item.cover_thumbnail %}
+                  <div class="card-image">
+                    <img src="{{ url_for('static', filename=item.cover_thumbnail) }}"
+                         alt="{{ item.title }}"
+                         loading="lazy">
+                    <div class="card-image-overlay"></div>
+                    {% set _img_count = (item.images|length if item.images else (1 if item.thumbnail else 0)) %}
+                    {% if _img_count > 1 %}
+                      <div class="card-image-badge">{{ _img_count }} 张图</div>
+                    {% endif %}
+                  </div>
+                {% endif %}
+                <div class="card-body">
+                  <h3 class="card-title">{{ item.title }}</h3>
+                  {% if item.summary %}
+                    <p class="card-summary">{{ item.summary }}</p>
+                  {% endif %}
+                  <div class="card-meta">
+                    <span class="card-meta-views">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                      {{ item.view_count or 0 }}
+                    </span>
+                    <span class="card-read-more">查看详情 →</span>
+                  </div>
+                </div>
+              </article>
+            </a>
+          {% endfor %}
+        </div>
+
+        {% if pagination.pages > 1 %}
+          <div class="pagination">
+            {% if pagination.has_prev %}
+              <a href="{{ url_for('main.index', page=pagination.prev_num) }}">上一页</a>
+            {% else %}
+              <span class="disabled">上一页</span>
+            {% endif %}
+
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+              {% if page_num %}
+                {% if page_num == pagination.page %}
+                  <span class="current">{{ page_num }}</span>
+                {% else %}
+                  <a href="{{ url_for('main.index', page=page_num) }}">{{ page_num }}</a>
+                {% endif %}
+              {% else %}
+                <span>…</span>
+              {% endif %}
+            {% endfor %}
+
+            {% if pagination.has_next %}
+              <a href="{{ url_for('main.index', page=pagination.next_num) }}">下一页</a>
+            {% else %}
+              <span class="disabled">下一页</span>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% else %}
+        <div style="text-align: center; padding: 80px 0; color: var(--color-text-secondary);">
+          <p style="font-family: var(--font-serif); font-size: 24px; margin-bottom: 12px;">暂无内容</p>
+          <p>信息图正在筹备中，敬请期待</p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    // 瀑布流图片加载后重新布局
+    document.addEventListener('DOMContentLoaded', function() {
+      const images = document.querySelectorAll('.masonry-grid img');
+      images.forEach(img => {
+        img.addEventListener('load', function() {
+          // 触发重排（CSS columns 自动处理）
+        });
+      });
+    });
+  </script>
+{% endblock %}

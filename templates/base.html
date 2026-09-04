@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}知史 · Know History{% endblock %}</title>
+  <meta name="description" content="历史信息图与时间线可视化">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <nav class="nav">
+        <a href="{{ url_for('main.index') }}" class="logo">
+          <span class="logo-mark">知</span>
+          <span class="logo-text">Know History</span>
+        </a>
+        <div class="nav-links">
+          <a href="{{ url_for('main.index') }}" class="nav-link">信息图</a>
+          <a href="#" class="nav-link">时间线</a>
+          <a href="#about" class="nav-link">关于</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages container">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer" id="about">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <div class="footer-logo">知史 · Know History</div>
+          <p class="footer-tagline">以图载史，以史明志</p>
+        </div>
+        <div class="footer-contact">
+          <h4>联系我们</h4>
+          <p>
+            <a href="mailto:me@know-history.com">me@know-history.com</a>
+          </p>
+          <div class="footer-social">
+            <a href="#" aria-label="微信">WeChat</a>
+            <a href="#" aria-label="微博">Weibo</a>
+            <a href="https://index.know-history.art" aria-label="官网">Website</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; {{ 2026 }} Know History. All rights reserved.</p>
+        <p class="footer-note">index.know-history.art by @littlebirdcat</p>
+      </div>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
