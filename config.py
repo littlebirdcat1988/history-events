@@ -1,5 +1,6 @@
 import os
 from dotenv import load_dotenv
+from urllib.parse import quote_plus
 
 load_dotenv()
 
@@ -21,7 +22,7 @@ class Config:
 
     if DB_TYPE == 'mysql':
         SQLALCHEMY_DATABASE_URI = (
-            f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}"
+            f"mysql+pymysql://{quote_plus(DB_USER)}:{quote_plus(DB_PASSWORD)}"
             f"@{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4"
         )
         SQLALCHEMY_ENGINE_OPTIONS = {

@@ -20,17 +20,23 @@ def create_sample_image(title, color_bg, color_accent, output_path, size=(800, 6
     img = Image.new('RGB', size, color=color_bg)
     draw = ImageDraw.Draw(img)
 
-    # 尝试加载字体
-    try:
-        title_font = ImageFont.truetype(
-            "/System/Library/Fonts/Supplemental/Arial Bold.ttf", 36
-        )
-        subtitle_font = ImageFont.truetype(
-            "/System/Library/Fonts/Supplemental/Arial.ttf", 18
-        )
-    except (OSError, IOError):
-        title_font = ImageFont.load_default()
-        subtitle_font = ImageFont.load_default()
+    # 尝试加载字体（跨平台：macOS / Linux CJK）
+    def _font(size):
+        for p in [
+            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+            "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        ]:
+            try:
+                return ImageFont.truetype(p, size)
+            except (OSError, IOError):
+                continue
+        return ImageFont.load_default()
+
+    title_font = _font(36)
+    subtitle_font = _font(18)
 
     w, h = size
 
